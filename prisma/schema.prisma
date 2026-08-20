@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("USER")
+  createdAt DateTime @default(now())
+
+  bookings  Booking[]
+  waitlists Waitlist[]
+}
+
+model Theater {
+  id          String   @id @default(uuid())
+  name        String
+  basePrice   Int
+  maxCapacity Int
+  screen      String
+  sound       String
+  createdAt   DateTime @default(now())
+
+  bookings  Booking[]
+  waitlists Waitlist[]
+}
+
+model Booking {
+  id              String   @id @default(uuid())
+  userId          String
+  theaterId       String
+  bookingDate     DateTime
+  startTime       String
+  endTime         String
+  status          String   @default("PENDING")
+  totalAmount     Int
+  paymentDeadline DateTime?
+  createdAt       DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  theater Theater @relation(fields: [theaterId], references: [id])
+
+  addons  BookingAddon[]
+  payment Payment?
+}
+
+model Addon {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  price       Int
+  description String?
+  createdAt   DateTime @default(now())
+
+  bookings BookingAddon[]
+}
+
+model BookingAddon {
+  id        String @id @default(uuid())
+  bookingId String
+  addonId   String
+  quantity  Int    @default(1)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  addon   Addon   @relation(fields: [addonId], references: [id])
+
+  @@unique([bookingId, addonId])
+}
+
+model Waitlist {
+  id          String   @id @default(uuid())
+  userId      String
+  theaterId   String
+  bookingDate DateTime
+  startTime   String
+  status      String   @default("WAITING")
+  createdAt   DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  theater Theater @relation(fields: [theaterId], references: [id])
+}
+
+model Payment {
+  id                String   @id @default(uuid())
+  bookingId         String   @unique
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String   @unique
+  amount            Int
+  currency          String   @default("INR")
+  status            String   @default("SUCCESS")
+  createdAt         DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+}
